@@ -337,7 +337,7 @@ svg.addEventListener('click', e => { const p = e.target.closest('.prov'); if (p)
 yr.addEventListener('input', drawMap);
 /* zoom and pan: buttons, mouse wheel, drag, two-finger pinch */
 let raf = 0, lastDraw = 0; function redraw(){ const now = Date.now(); if (now - lastDraw > 40){ lastDraw = now; clearTimeout(raf); raf = 0; drawMap(); } else if (!raf) raf = setTimeout(() => { raf = 0; lastDraw = Date.now(); drawMap(); }, 45); }
-function svgPt(cx, cy){ const r = svg.getBoundingClientRect(); return [vb[0] + (cx - r.left)/r.width*vb[2], vb[1] + (cy - r.top)/r.height*vb[3]]; }
+function svgPt(cx, cy){ const r = svg.getBoundingClientRect(); if (!(r.width > 1 && r.height > 1)) return [vb[0] + vb[2]/2, vb[1] + vb[3]/2]; return [vb[0] + (cx - r.left)/r.width*vb[2], vb[1] + (cy - r.top)/r.height*vb[3]]; }
 function clampVb(){ if (vb[2] >= M.w - 0.5){ vb = [0,0,M.w,M.h]; return; } vb[0] = Math.max(-vb[2]*0.4, Math.min(M.w - vb[2]*0.6, vb[0])); vb[1] = Math.max(-vb[3]*0.4, Math.min(M.h - vb[3]*0.6, vb[1])); }
 function zoomBy(f, px, py){ const W = Math.min(M.w, Math.max(M.w/80, vb[2]*f)), H = W*M.h/M.w; if (px == null){ px = vb[0] + vb[2]/2; py = vb[1] + vb[3]/2; } const rx = (px - vb[0])/vb[2], ry = (py - vb[1])/vb[3]; vb = [px - rx*W, py - ry*H, W, H]; clampVb(); $('zoom').value = ''; redraw(); }
 $('zIn').onclick = () => zoomBy(0.6); $('zOutBtn').onclick = () => zoomBy(1/0.6);
@@ -347,7 +347,7 @@ svg.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, [e.clientX, e.c
 svg.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
   if (ptrs.size === 2){ const a = [...ptrs.values()], d = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]); if (pinch > 0 && d > 0){ const p = svgPt((a[0][0]+a[1][0])/2, (a[0][1]+a[1][1])/2); dragged = true; zoomBy(pinch/d, p[0], p[1]); } pinch = d; return; }
-  if (ptrs.size === 1 && last){ const dx = e.clientX - last[0], dy = e.clientY - last[1]; if (!dragged && Math.hypot(dx, dy) < 6) return; if (vb[2] >= M.w - 0.5) return; if (!dragged){ try { svg.setPointerCapture(e.pointerId); } catch(_){} } dragged = true; const r = svg.getBoundingClientRect(); vb[0] -= dx/r.width*vb[2]; vb[1] -= dy/r.height*vb[3]; clampVb(); last = [e.clientX, e.clientY]; redraw(); }
+  if (ptrs.size === 1 && last){ const dx = e.clientX - last[0], dy = e.clientY - last[1]; if (!dragged && Math.hypot(dx, dy) < 6) return; if (vb[2] >= M.w - 0.5) return; if (!dragged){ try { svg.setPointerCapture(e.pointerId); } catch(_){} } dragged = true; const r = svg.getBoundingClientRect(); if (!(r.width > 1 && r.height > 1)) return; vb[0] -= dx/r.width*vb[2]; vb[1] -= dy/r.height*vb[3]; clampVb(); last = [e.clientX, e.clientY]; redraw(); }
 });
 ['pointerup','pointercancel','pointerleave'].forEach(n => svg.addEventListener(n, e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (ptrs.size === 1) last = [...ptrs.values()][0]; }));
 svg.addEventListener('click', e => { if (dragged){ e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
