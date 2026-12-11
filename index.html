@@ -317,7 +317,7 @@ function drawMap(){
   svg.setAttribute('viewBox', vb.join(' ')); svg.style.touchAction = vb[2] < M.w - 0.5 ? 'none' : 'pan-y'; svg.style.cursor = vb[2] < M.w - 0.5 ? 'grab' : '';
   let h = '<defs>' + (D.lines||[]).map(l => '<marker id="ar-'+l.key+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="'+col(l.key)+'"/></marker>').join('') + '</defs>';
   h += M.provinces.map(p => '<path class="prov" data-prov="'+p.code+'" d="'+p.d+'"><title>'+esc(PROV[p.code]||p.name)+'</title></path>').join('');
-  const shown = mapClubs.filter(c => !c.year || c.year <= y);
+  const shown = mapClubs.filter(c => c.year ? c.year <= y : y >= Y1), undated = mapClubs.filter(c => !c.year).length;
   shown.forEach(c => { const o = origin(c); if (!o) return; const p = pos(c), mx = (o[0]+p[0])/2, my = (o[1]+p[1])/2 - Math.hypot(p[0]-o[0], p[1]-o[1])*0.18; if (Math.hypot(p[0]-o[0], p[1]-o[1]) < 3*u) return;
     h += '<path class="arrow'+(c.year===y?' now':'')+'" d="M'+o[0].toFixed(1)+','+o[1].toFixed(1)+'Q'+mx.toFixed(1)+','+my.toFixed(1)+' '+p[0].toFixed(1)+','+p[1].toFixed(1)+'" stroke="'+col(c.line)+'" marker-end="url(#ar-'+(L[c.line]?c.line:'unknown')+')"'+(c.conf==='I'?' stroke-dasharray="2 4"':c.conf==='S'?' stroke-dasharray="6 4"':'')+'/>'; });
   shown.forEach(c => { const p = pos(c); h += '<circle class="club'+(c.year===y?' now':'')+'" data-c="'+esc(c.id)+'" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(8*Math.pow(u,0.75)).toFixed(2)+'" fill="'+col(c.line)+'"><title>'+esc(c.name+', '+c.town+' ('+(c.founded||'?')+')')+'</title></circle>'; });
@@ -329,7 +329,7 @@ function drawMap(){
       h += '<text class="clabel" data-c="'+esc(c.id)+'" x="'+x.toFixed(2)+'" y="'+yy.toFixed(2)+'" font-size="'+fs.toFixed(3)+'">'+esc(t)+'</text>'; }); }
   svg.innerHTML = h;
   const inView = shown.filter(c => c._xy[0] >= vb[0] && c._xy[0] <= vb[0]+vb[2] && c._xy[1] >= vb[1] && c._xy[1] <= vb[1]+vb[3]).sort((a,b) => (b.year||0) - (a.year||0));
-  $('mapCount').textContent = shown.length + ' clubs by ' + y;
+  $('mapCount').textContent = shown.length + ' clubs by ' + y + (undated ? (y >= Y1 ? ' (' + undated + ' of them with no known start year)' : '. ' + undated + ' more with no known start year show at ' + Y1) : '');
   $('mapListHead').textContent = 'Clubs in view by ' + y + ' (' + inView.length + ')';
   $('mapList').innerHTML = inView.slice(0, 80).map(itemClub).join('');
 }
@@ -343,7 +343,7 @@ $('zoomOut').onclick = () => { vb = [0,0,M.w,M.h]; $('zoom').value = ''; drawMap
 svg.addEventListener('click', e => { if (e.target.closest('[data-c]')) return;
   /* a tap near a dot counts as a tap on it: dots are only a few pixels wide on a phone */
   const r = svg.getBoundingClientRect(); if (r.width > 1){ const q = svgPt(e.clientX, e.clientY), k = vb[2]/r.width, y = +yr.value; let best = null, bd = 24*k;
-    mapClubs.forEach(c => { if (c.year && c.year > y) return; const p0 = pos(c), d = Math.hypot(p0[0]-q[0], p0[1]-q[1]); if (d < bd){ bd = d; best = c; } });
+    mapClubs.forEach(c => { if (c.year ? c.year > y : y < Y1) return; const p0 = pos(c), d = Math.hypot(p0[0]-q[0], p0[1]-q[1]); if (d < bd){ bd = d; best = c; } });
     if (best){ showClub(best.id); return; } }
   const p = e.target.closest('.prov'); if (p){ $('zoom').value = 'p:' + p.dataset.prov; zoomProv(p.dataset.prov); } });
 yr.addEventListener('input', drawMap);
