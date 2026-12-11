@@ -74,6 +74,7 @@ button{cursor:pointer}
 .arrow.now{opacity:1;stroke-width:2.6}
 .club{stroke:var(--surface);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
 .club.now{stroke:var(--ink);stroke-width:2}
+.clabel{fill:var(--ink);font-family:var(--body);font-weight:500;paint-order:stroke;stroke:var(--surface);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer}
 .yearrow{display:flex;gap:10px;align-items:center}
 .yearrow input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 .yearbig{font-family:var(--display);font-weight:800;font-size:28px;min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
@@ -320,6 +321,12 @@ function drawMap(){
   shown.forEach(c => { const o = origin(c); if (!o) return; const p = pos(c), mx = (o[0]+p[0])/2, my = (o[1]+p[1])/2 - Math.hypot(p[0]-o[0], p[1]-o[1])*0.18; if (Math.hypot(p[0]-o[0], p[1]-o[1]) < 3*u) return;
     h += '<path class="arrow'+(c.year===y?' now':'')+'" d="M'+o[0].toFixed(1)+','+o[1].toFixed(1)+'Q'+mx.toFixed(1)+','+my.toFixed(1)+' '+p[0].toFixed(1)+','+p[1].toFixed(1)+'" stroke="'+col(c.line)+'" marker-end="url(#ar-'+(L[c.line]?c.line:'unknown')+')"'+(c.conf==='I'?' stroke-dasharray="2 4"':c.conf==='S'?' stroke-dasharray="6 4"':'')+'/>'; });
   shown.forEach(c => { const p = pos(c); h += '<circle class="club'+(c.year===y?' now':'')+'" data-c="'+esc(c.id)+'" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(8*Math.pow(u,0.75)).toFixed(2)+'" fill="'+col(c.line)+'"><title>'+esc(c.name+', '+c.town+' ('+(c.founded||'?')+')')+'</title></circle>'; });
+  /* club names once zoomed in; a name is skipped where it would sit on top of another */
+  if (vb[2] < M.w*0.6){ const sw = svg.clientWidth > 1 ? svg.clientWidth : 700, fs = 11*vb[2]/sw, rad = 8*Math.pow(u,0.75), placed = [];
+    shown.filter(c => c._xy[0] >= vb[0] && c._xy[0] <= vb[0]+vb[2] && c._xy[1] >= vb[1] && c._xy[1] <= vb[1]+vb[3]).sort((a,b) => (a.year||9999) - (b.year||9999)).forEach(c => {
+      const p = pos(c), t = c.name.length > 34 ? c.name.slice(0,32) + '…' : c.name, w = t.length*fs*0.56, x = p[0] + rad + fs*0.35, yy = p[1] + fs*0.35, box = [x, yy - fs, x + w, yy + fs*0.3];
+      if (placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) return; placed.push(box);
+      h += '<text class="clabel" data-c="'+esc(c.id)+'" x="'+x.toFixed(2)+'" y="'+yy.toFixed(2)+'" font-size="'+fs.toFixed(3)+'">'+esc(t)+'</text>'; }); }
   svg.innerHTML = h;
   const inView = shown.filter(c => c._xy[0] >= vb[0] && c._xy[0] <= vb[0]+vb[2] && c._xy[1] >= vb[1] && c._xy[1] <= vb[1]+vb[3]).sort((a,b) => (b.year||0) - (a.year||0));
   $('mapCount').textContent = shown.length + ' clubs by ' + y;
