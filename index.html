@@ -300,7 +300,7 @@ function proj(lon, lat){ const lam = lon*Math.PI/180, phi = lat*Math.PI/180; con
 let vb = [0, 0, M.w, M.h];
 const mapClubs = (D.clubs||[]).filter(c => typeof c.lat === 'number' && typeof c.lon === 'number');
 const years = mapClubs.map(c => c.year).filter(Boolean);
-const Y0 = years.length ? Math.min.apply(null, years) : 1924, Y1 = Math.max(years.length ? Math.max.apply(null, years) : 2001, 2001);
+const Y0 = years.length ? Math.min.apply(null, years) : 1924, Y1 = Math.max(years.length ? Math.max.apply(null, years) : 2001, new Date().getFullYear());
 const yr = $('year'); yr.min = Y0; yr.max = Y1; yr.value = Y1;
 const townSeen = {};
 mapClubs.forEach(c => { const k = c.lat.toFixed(2)+','+c.lon.toFixed(2); c._i = townSeen[k] = (townSeen[k]||0) + 1; c._xy = proj(c.lon, c.lat); });
